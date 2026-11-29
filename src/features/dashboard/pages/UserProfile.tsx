@@ -39,8 +39,8 @@ const UserProfile = () => {
                     <p>
                         {profile?.data?.location}
                     </p>
-                    <Link to={'/update-user-profile'} className="mt-2 w-full rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-800">
-                        Update Profile
+                    <Link to={`/user-profile/${profile?.data?.account?.username}`} className="mt-2 w-full rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-800">
+                        Profile
                     </Link>
                 </div>
             </div>

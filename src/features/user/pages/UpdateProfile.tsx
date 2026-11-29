@@ -3,7 +3,7 @@ import InputField from '../../auth/component/InputField'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { userServices } from '../../../services/userServices'
 import { useNavigate, Link } from 'react-router'
-import type { ProfileResponse, UserProfileState } from './type'
+import type { ProfileResponse, UserProfileState } from '../../dashboard/pages/type'
 import { ArrowLeft } from 'lucide-react';
 
 const UpdateProfile = () => {
@@ -46,7 +46,7 @@ const UpdateProfile = () => {
         mutationFn: (data) => userServices.updateProfile(data),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['profile'] });
-            navigate('/dashboard')
+            navigate(-1)
         }
     })
 
@@ -54,7 +54,7 @@ const UpdateProfile = () => {
         mutationFn: (formData) => userServices.updateCoverImage(formData),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['profile'] });
-            navigate('/dashboard')
+            navigate(-1)
         }
     })
 
@@ -62,7 +62,7 @@ const UpdateProfile = () => {
         mutationFn: (formData) => userServices.updateAvatar(formData),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ['profile'] });
-            navigate('/dashboard')
+            navigate(-1)
         }
     })
 
@@ -105,7 +105,7 @@ const UpdateProfile = () => {
                 {/* Card Header */}
                 <div className="flex items-center gap-3 border-b border-gray-100 px-6 py-4">
                     <Link
-                        to="/"
+                        to={-1}
                         className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition hover:bg-blue-50 hover:text-blue-900"
                     >
                         <ArrowLeft size={20} />

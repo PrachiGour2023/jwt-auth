@@ -29,5 +29,13 @@ export const userServices = {
     getUserProfile: async (username: string) => {
         const response = await apiInstance.get(`social-media/profile/u/${username}`)
         return response?.data
+    },
+    getFollowerList: async (username: string) => {
+        const response = await apiInstance.get(`/social-media/follow/list/followers/${username}`)
+        return response?.data?.data;
+    },
+    getFollowingList: async (username: string) => {
+        const response = await apiInstance.get(`social-media/follow/list/following/${username}`)
+        return response?.data?.data;
     }
 }

@@ -5,6 +5,7 @@ import { postServices } from '../../../services/postServices';
 import { timeAgo } from '../components/TimeFormat';
 import { userServices } from '../../../services/userServices';
 import ImageCarousel from '../../../components/ui/ImageCarousel';
+import { Link } from 'react-router';
 
 const PostFeed = () => {
     const [openMenuId, setOpenMenuId] = useState(null);
@@ -83,9 +84,11 @@ const PostFeed = () => {
                                     className="h-10 w-10 rounded-full object-cover"
                                 />
                                 <div className='flex flex-col'>
-                                    <p className="font-semibold text-gray-900">
-                                        {post?.author?.account?.username}
-                                    </p>
+                                    <Link to={`/user-profile/${post?.author?.account?.username}`}>
+                                        <p className="font-semibold text-gray-900">
+                                            {post?.author?.account?.username}
+                                        </p>
+                                    </Link>
                                     <span className='text-gray-600 text-xs'>{timeAgo(post?.createdAt)}</span>
                                 </div>
                             </div>

@@ -8,8 +8,9 @@ import OverviewTab from "../../features/dashboard/pages/OverviewTab";
 import { Navigate } from "react-router";
 import EmailVerification from "../../features/auth/pages/EmailVerification";
 import CreatePost from "../../features/post/pages/CreatePost";
-import UpdateProfile from "../../features/dashboard/pages/UpdateProfile";
+import UpdateProfile from "../../features/user/pages/UpdateProfile";
 import BookmarkPost from "../../features/post/pages/BookmarkPost";
+import UserProfile from "../../features/user/pages/UserProfile";
 
 export const FullPageSpinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
     <div
@@ -39,7 +40,8 @@ const router = createBrowserRouter([
             {path: 'dashboard', element: <OverviewTab />},
             {path: 'create-post', element: <CreatePost />},
             {path: 'update-user-profile', element: <UpdateProfile />},
-            {path: 'bookmarks', element: <BookmarkPost />}
+            {path: 'bookmarks', element: <BookmarkPost />},
+            {path: 'user-profile/:username', element: <UserProfile />}
         ]
     },
     { path: '*', element: <Navigate to="/" replace /> },

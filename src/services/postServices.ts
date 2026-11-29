@@ -32,5 +32,9 @@ export const postServices = {
     followunfollowUser: async (_id: string) => {
         const response = await apiInstance.post(`social-media/follow/${_id}`)
         return response;
+    },
+    postByUsername: async (username: string) => {
+        const response = await apiInstance.get(`/social-media/posts/get/u/${username}`)
+        return response?.data?.data;
     }
 }
