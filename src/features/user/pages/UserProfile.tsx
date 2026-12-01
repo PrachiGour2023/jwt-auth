@@ -3,22 +3,26 @@ import { Link, useParams } from "react-router";
 import {
     ArrowLeft,
     MapPin,
-    Calendar,
     Phone,
-    ThumbsUp,
+    Heart,
     MessageCircle,
     UserPlus,
     UserCheck,
     Edit3,
+    UserRoundCheck
 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { userServices } from "../../../services/userServices";
 import { postServices } from "../../../services/postServices";
 
 export default function UserProfile() {
     const [activeTab, setActiveTab] = useState("posts");
-    const [expandedPosts, setExpandedPosts] = useState({});
+    const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
     const { username } = useParams();
+    const queryClient = useQueryClient();
+
+    console.log(expandedPosts);
+    
 
     const { data: profile } = useQuery({
         queryKey: ['profile'],
@@ -27,14 +31,14 @@ export default function UserProfile() {
 
     const { data: userData } = useQuery({
         queryKey: ['user_profile'],
-        queryFn: () => userServices.getUserProfile(username)
+        queryFn: () => userServices.getUserProfile(username),
+        staleTime: 1000 * 60 * 1
     })
 
     const { data: followerList } = useQuery({
         queryFn: () => userServices.getFollowerList(username),
         queryKey: ['follower_list']
     })
-
 
     const { data: followingList } = useQuery({
         queryFn: () => userServices.getFollowingList(username),
@@ -47,16 +51,24 @@ export default function UserProfile() {
         queryKey: ['postData']
     })
 
-    console.log(postData);
+    const { mutate: onFollowToggle, isPending: isFollowPending } = useMutation({
+        mutationFn: (id: string) => postServices.followunfollowUser(id),
+        onSettled: () => {
+            return [
+                queryClient.invalidateQueries({ queryKey: ["user_profile"] }),
+                queryClient.invalidateQueries({ queryKey: ["follower_list"] }),
+            ]
+        }
+    })
 
-
-
-    const toggleExpand = (postId) => {
+    const toggleExpand = (postId: string) => {
         setExpandedPosts((prev) => ({
             ...prev,
             [postId]: !prev[postId],
         }));
     };
+
+    const isFollowToggle = isFollowPending ? !userData?.data?.isFollowing : userData?.data?.isFollowing
 
     return (
         <div className="min-h-screen bg-gray-50 px-4 py-8">
@@ -74,7 +86,6 @@ export default function UserProfile() {
                         <h1 className="text-base font-bold text-gray-900">
                             {userData?.data?.firstName} {userData?.data?.lastName}
                         </h1>
-                        {/* <p className="text-xs text-gray-500">{posts?.length} Posts</p> */}
                     </div>
                 </div>
 
@@ -84,7 +95,7 @@ export default function UserProfile() {
                     <div className="h-40 w-full bg-blue-100 sm:h-48">
                         <img
                             src={userData?.data?.coverImage?.url}
-                            alt="Cover"
+                            alt={userData?.data?.username}
                             className="h-full w-full object-cover"
                         />
                     </div>
@@ -100,7 +111,7 @@ export default function UserProfile() {
                             />
 
                             {/* Primary Action Button */}
-                            {true ? (
+                            {profile?.data?.account?.username === username ? (
                                 <Link
                                     to="/update-user-profile"
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
@@ -111,11 +122,22 @@ export default function UserProfile() {
                             ) : (
                                 <button
                                     type="button"
-                                    //   onClick={() => onFollowToggle?.(profile?._id)}
+                                    onClick={() => onFollowToggle(userData?.data?.account?._id)}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
                                 >
-                                    <UserPlus size={16} />
-                                    <span>{profile?.isFollowing ? "Following" : "Follow"}</span>
+                                    {
+                                        isFollowToggle ? (
+                                            <>
+                                                <UserRoundCheck size={16} />
+                                                <span>Following</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <UserPlus size={16} />
+                                                <span>Follow</span>
+                                            </>
+                                        )
+                                    }
                                 </button>
                             )}
                         </div>
@@ -125,6 +147,7 @@ export default function UserProfile() {
                             <div>
                                 <h2 className="text-2xl font-bold text-gray-900">
                                     {userData?.data?.firstName} {userData?.data?.lastName}
+
                                 </h2>
                                 <p className="text-sm font-medium text-blue-800">
                                     @{userData?.data?.account?.username}
@@ -143,12 +166,6 @@ export default function UserProfile() {
                                         {userData?.data?.location}
                                     </span>
                                 )}
-                                {/* {userData?.data?.dob && (
-                                    <span className="flex items-center gap-1.5">
-                                        <Calendar size={15} className="text-blue-800" />
-                                        Born {userData?.data?.dob}
-                                    </span>
-                                )} */}
                                 {userData?.data?.phoneNumber && (
                                     <span className="flex items-center gap-1.5">
                                         <Phone size={15} className="text-blue-800" />
@@ -286,7 +303,7 @@ export default function UserProfile() {
                                     {/* Likes & Comments Footer */}
                                     <div className="flex items-center gap-6 border-t border-gray-100 px-4 py-3">
                                         <span className="flex items-center gap-1.5 text-sm text-gray-700">
-                                            <ThumbsUp size={18} />
+                                            <Heart size={18} />
                                             <span>{post?.likes ?? 0}</span>
                                         </span>
                                         <span className="flex items-center gap-1.5 text-sm text-gray-700">
@@ -337,7 +354,7 @@ export default function UserProfile() {
                                         </div>
                                     </div>
 
-                                    <button
+                                    {user?.username !== profile?.data?.account?.username && <button
                                         type="button"
                                         // onClick={() => onFollowToggle?.(user._id)}
                                         className={`flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${user.isFollowing
@@ -345,6 +362,7 @@ export default function UserProfile() {
                                             : "bg-blue-900 text-white hover:bg-blue-800"
                                             }`}
                                     >
+
                                         {user.isFollowing ? (
                                             <>
                                                 <UserCheck size={14} />
@@ -353,10 +371,10 @@ export default function UserProfile() {
                                         ) : (
                                             <>
                                                 <UserPlus size={14} />
-                                                <span>Follow Back</span>
+                                                <span>Follow</span>
                                             </>
                                         )}
-                                    </button>
+                                    </button>}
                                 </div>
                             ))
                         )}
@@ -403,10 +421,22 @@ export default function UserProfile() {
                                     <button
                                         type="button"
                                         // onClick={() => onFollowToggle?.(user._id)}
-                                        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-semibold text-blue-900 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                        className={`flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${user.isFollowing
+                                            ? "border border-blue-200 bg-blue-50 text-blue-900 hover:bg-red-50 hover:border-red-200 hover:text-red-600"
+                                            : "bg-blue-900 text-white hover:bg-blue-800"
+                                            }`}
                                     >
-                                        <UserCheck size={14} />
-                                        <span>Following</span>
+                                        {user.isFollowing ? (
+                                            <>
+                                                <UserCheck size={14} />
+                                                <span>Following</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <UserPlus size={14} />
+                                                <span>Follow</span>
+                                            </>
+                                        )}
                                     </button>
                                 </div>
                             ))

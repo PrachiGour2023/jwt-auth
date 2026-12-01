@@ -6,9 +6,12 @@ import { timeAgo } from '../components/TimeFormat';
 import { userServices } from '../../../services/userServices';
 import ImageCarousel from '../../../components/ui/ImageCarousel';
 import { Link } from 'react-router';
+import InputField from '../../auth/component/InputField';
 
 const PostFeed = () => {
     const [openMenuId, setOpenMenuId] = useState(null);
+    const [content, setContent] = useState<string>('')
+    const [openCommentId, setOpenCommentId] = useState<Record<string, boolean>>({})
     const [more, setMore] = useState(false);
     const queryClient = useQueryClient();
 
@@ -53,9 +56,21 @@ const PostFeed = () => {
         }
     })
 
+    const { mutate: addComment } = useMutation({
+        mutationFn: (id: string) => postServices.addCommentPost(id),
+    })
+
     const sortedPost = [...(allPosts?.data?.data?.posts ?? [])].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
+
+    const handleOpenComment = (id: string) => {
+        setOpenCommentId(prev => ({
+            ...prev,
+            [id]: !prev.id
+        }))
+    }
+
 
     return (
         <section className="flex-1 space-y-4">
@@ -209,12 +224,25 @@ const PostFeed = () => {
                             </button>
                             <button
                                 type="button"
-                                className="flex items-center gap-1.5 text-sm text-gray-700 transition hover:text-blue-800"
+                                onClick={() => handleOpenComment(post?._id)}
+                                className="flex items-center gap-1.5 text-sm text-gray-700 transition hover:text-blue-800 cursor-pointer"
                             >
                                 <MessageCircle size={20} />
                                 <span>{post?.comments}</span>
                             </button>
                         </div>
+                        {openCommentId[post?._id] && <div className='flex m-3 gap-3'>
+                            <img src={profileData?.data?.account?.avatar?.url} className='w-10 h-10 rounded-full' />
+                            <div className='flex-1'>
+                                <InputField
+                                    name='content'
+                                    type='text'
+                                    value={content}
+                                    placeholder='Add a comment'
+                                    handleChange={(e) => setContent(e.target.value)}
+                                />
+                            </div>
+                        </div>}
                     </article>
                 )
             })}
