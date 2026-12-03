@@ -37,8 +37,14 @@ export const postServices = {
         const response = await apiInstance.get(`/social-media/posts/get/u/${username}`)
         return response?.data?.data;
     },
-    addCommentPost: async (_id: string) => {
-        const response = await apiInstance.post(`/social-media/comments/post/${_id}`)
+    getPostComment: async (id: string | null) => {
+        const response = await apiInstance.get(`/social-media/comments/post/${id}`)
+        return response?.data;
+    },
+    addCommentPost: async (_id: string, content: string) => {
+        const response = await apiInstance.post(`/social-media/comments/post/${_id}`, {
+            content
+        })
         return response;
     }
 }

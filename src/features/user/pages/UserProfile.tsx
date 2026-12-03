@@ -14,15 +14,13 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { userServices } from "../../../services/userServices";
 import { postServices } from "../../../services/postServices";
+import Post from "../../common/components/Post";
 
 export default function UserProfile() {
     const [activeTab, setActiveTab] = useState("posts");
     const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
     const { username } = useParams();
     const queryClient = useQueryClient();
-
-    console.log(expandedPosts);
-    
 
     const { data: profile } = useQuery({
         queryKey: ['profile'],
@@ -246,72 +244,73 @@ export default function UserProfile() {
                             </div>
                         ) : (
                             postData?.posts?.map((post) => (
-                                <article
-                                    key={post?._id}
-                                    className="w-full overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm"
-                                >
-                                    {/* Post Author Header */}
-                                    <div className="flex items-center gap-3 p-4">
-                                        <img
-                                            src={post?.author?.account?.avatar?.url}
-                                            alt={post?.author?.account?.username}
-                                            className="h-10 w-10 rounded-full object-cover"
-                                        />
-                                        <div>
-                                            <p className="font-semibold text-gray-900">
-                                                {post?.author?.firstName} {post?.author?.lastName}
-                                            </p>
-                                            <p className="text-xs text-gray-500">
-                                                @{post?.author?.account?.username}
-                                            </p>
-                                        </div>
-                                    </div>
+                                <Post post={post} />
+                                // <article
+                                //     key={post?._id}
+                                //     className="w-full overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm"
+                                // >
+                                //     {/* Post Author Header */}
+                                //     <div className="flex items-center gap-3 p-4">
+                                //         <img
+                                //             src={post?.author?.account?.avatar?.url}
+                                //             alt={post?.author?.account?.username}
+                                //             className="h-10 w-10 rounded-full object-cover"
+                                //         />
+                                //         <div>
+                                //             <p className="font-semibold text-gray-900">
+                                //                 {post?.author?.firstName} {post?.author?.lastName}
+                                //             </p>
+                                //             <p className="text-xs text-gray-500">
+                                //                 @{post?.author?.account?.username}
+                                //             </p>
+                                //         </div>
+                                //     </div>
 
-                                    {/* Post Content */}
-                                    {post?.content && (
-                                        <div className="px-4 pb-4">
-                                            <p className="whitespace-pre-line text-sm text-gray-800">
-                                                {post.content.length > 200 ? (
-                                                    <>
-                                                        {expandedPosts[post._id]
-                                                            ? post.content
-                                                            : `${post.content.substring(0, 200)}...`}{" "}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => toggleExpand(post?._id)}
-                                                            className="font-semibold text-blue-800 hover:underline"
-                                                        >
-                                                            {expandedPosts[post._id] ? "less" : "more"}
-                                                        </button>
-                                                    </>
-                                                ) : (
-                                                    post.content
-                                                )}
-                                            </p>
-                                        </div>
-                                    )}
+                                //     {/* Post Content */}
+                                //     {post?.content && (
+                                //         <div className="px-4 pb-4">
+                                //             <p className="whitespace-pre-line text-sm text-gray-800">
+                                //                 {post.content.length > 200 ? (
+                                //                     <>
+                                //                         {expandedPosts[post._id]
+                                //                             ? post.content
+                                //                             : `${post.content.substring(0, 200)}...`}{" "}
+                                //                         <button
+                                //                             type="button"
+                                //                             onClick={() => toggleExpand(post?._id)}
+                                //                             className="font-semibold text-blue-800 hover:underline"
+                                //                         >
+                                //                             {expandedPosts[post._id] ? "less" : "more"}
+                                //                         </button>
+                                //                     </>
+                                //                 ) : (
+                                //                     post.content
+                                //                 )}
+                                //             </p>
+                                //         </div>
+                                //     )}
 
-                                    {/* Post Image */}
-                                    {post?.images?.length > 0 && (
-                                        <img
-                                            src={post?.images[0]?.url}
-                                            alt="Post content"
-                                            className="h-[400px] w-full object-cover"
-                                        />
-                                    )}
+                                //     {/* Post Image */}
+                                //     {post?.images?.length > 0 && (
+                                //         <img
+                                //             src={post?.images[0]?.url}
+                                //             alt="Post content"
+                                //             className="h-[400px] w-full object-cover"
+                                //         />
+                                //     )}
 
-                                    {/* Likes & Comments Footer */}
-                                    <div className="flex items-center gap-6 border-t border-gray-100 px-4 py-3">
-                                        <span className="flex items-center gap-1.5 text-sm text-gray-700">
-                                            <Heart size={18} />
-                                            <span>{post?.likes ?? 0}</span>
-                                        </span>
-                                        <span className="flex items-center gap-1.5 text-sm text-gray-700">
-                                            <MessageCircle size={18} />
-                                            <span>{post?.comments ?? 0}</span>
-                                        </span>
-                                    </div>
-                                </article>
+                                //     {/* Likes & Comments Footer */}
+                                //     <div className="flex items-center gap-6 border-t border-gray-100 px-4 py-3">
+                                //         <span className="flex items-center gap-1.5 text-sm text-gray-700">
+                                //             <Heart size={18} />
+                                //             <span>{post?.likes ?? 0}</span>
+                                //         </span>
+                                //         <span className="flex items-center gap-1.5 text-sm text-gray-700">
+                                //             <MessageCircle size={18} />
+                                //             <span>{post?.comments ?? 0}</span>
+                                //         </span>
+                                //     </div>
+                                // </article>
                             ))
                         )}
                     </div>
