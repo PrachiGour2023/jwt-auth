@@ -8,17 +8,22 @@ import { userServices } from '../../../services/userServices';
 import InputField from '../../auth/component/InputField';
 import ImageCarousel from '../../../components/ui/ImageCarousel';
 import type { CommentState, PostData } from './type';
+import ConfirmDialogBox from './ConfirmDialogBox';
 
 interface PostProps {
     post: PostData;
     isAllFeed?: boolean;
     isBookmarked?: boolean;
+    deleteTargetId?: string | null;
+    setDeleteTargetId: (val: string | null) => void;
 }
 
 function Post({
     post,
     isAllFeed,
-    isBookmarked
+    isBookmarked,
+    deleteTargetId,
+    setDeleteTargetId
 }: PostProps) {
 
     const queryClient = useQueryClient()
@@ -41,7 +46,7 @@ function Post({
         },
     });
 
-    const { mutate: deletePost } = useMutation({
+    const { mutate: deletePost, isPending: isDeleting } = useMutation({
         mutationFn: (id: string) => postServices.deletePost(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["allPosts"] });
@@ -99,11 +104,23 @@ function Post({
     const likesCount = isPending
         ? post.likes + (isLiked ? 1 : -1)
         : post.likes;
+
     return (
         <article
             key={post._id}
-            className="w-full rounded-2xl border border-blue-200 bg-white shadow-sm"
+            className="w-full rounded-2xl border border-blue-200 bg-white shadow-sm relative"
         >
+            {
+                post?._id === deleteTargetId &&
+                <ConfirmDialogBox
+                    confirmText={'Are you sure you want to delete this post?'}
+                    onConfirm={() => deletePost(post?._id)}
+                    onCancel={() => {
+                        setDeleteTargetId(null)
+                    }}
+                    isLoading={isDeleting}
+                />
+            }
             {/* Post Header */}
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-3">
@@ -132,7 +149,6 @@ function Post({
                         onClick={() =>
                             setOpenMenuId((prev) => (prev === post._id ? null : post._id))
                         }
-
                         className="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 transition hover:bg-blue-50 hover:text-blue-900"
                     >
                         <Ellipsis size={20} />
@@ -182,8 +198,7 @@ function Post({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            deletePost(post?._id);
-                                            setOpenMenuId(null);
+                                            setDeleteTargetId(post?._id)
                                         }}
                                         className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
                                     >
@@ -195,7 +210,10 @@ function Post({
                             }
                         </div>
                     )}
+
+
                 </div>
+
             </div>
 
             {/* Post Caption */}

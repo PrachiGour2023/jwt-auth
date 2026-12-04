@@ -2,8 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { postServices } from '../../../services/postServices';
 import Post from '../../common/components/Post';
 import type { PostData } from '../../common/components/type';
+import PostSkeleton from '../../common/components/PostSkeleton';
+import { useState } from 'react';
 
 const PostFeed = () => {
+
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
+
     const {
         data: allPosts,
         isPending: isPostsPending,
@@ -19,12 +24,14 @@ const PostFeed = () => {
     return (
         <section className="flex-1 space-y-4">
             {isPostsPending ? (
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                <PostSkeleton />
             ) : sortedPost.map((post: PostData) => {
                 return (
                     <Post
                         post={post}
                         isAllFeed={true}
+                        deleteTargetId={deleteTargetId}
+                        setDeleteTargetId={setDeleteTargetId}
                     />
                 )
             })}
