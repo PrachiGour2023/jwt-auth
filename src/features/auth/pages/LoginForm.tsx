@@ -53,6 +53,10 @@ const LoginForm = () => {
     mutate(input)
   }
 
+  const handleGoogleLogin = () => {
+    window.location.href = `http://localhost:8080/api/v1/users/google`;
+  }
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       {/* Left Side: Cover Image (Hidden on mobile) */}
@@ -132,6 +136,7 @@ const LoginForm = () => {
           <div className="space-y-3">
             <button
               type="button"
+              onClick={handleGoogleLogin}
               className="w-full rounded-lg border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
             >
               Continue with Google

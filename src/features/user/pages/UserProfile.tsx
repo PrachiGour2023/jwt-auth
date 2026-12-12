@@ -17,7 +17,6 @@ import type { PostData } from "../../common/components/type";
 
 export default function UserProfile() {
     const [activeTab, setActiveTab] = useState("posts");
-    const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
     const { username } = useParams();
     const queryClient = useQueryClient();
 
@@ -28,8 +27,7 @@ export default function UserProfile() {
 
     const { data: userData } = useQuery({
         queryKey: ['user_profile'],
-        queryFn: () => userServices.getUserProfile(username),
-        staleTime: 1000 * 60 * 1
+        queryFn: () => userServices.getUserProfile(username)
     })
 
     const { data: followerList } = useQuery({
@@ -43,7 +41,7 @@ export default function UserProfile() {
     })
 
 
-    const { data: postData } = useQuery({
+    const { data: postData, isPending: isUserPostPending } = useQuery({
         queryFn: () => postServices.postByUsername(username),
         queryKey: ['postData']
     })
@@ -51,19 +49,12 @@ export default function UserProfile() {
     const { mutate: onFollowToggle, isPending: isFollowPending } = useMutation({
         mutationFn: (id: string) => postServices.followunfollowUser(id),
         onSettled: () => {
-            return [
+            return Promise.all([
                 queryClient.invalidateQueries({ queryKey: ["user_profile"] }),
                 queryClient.invalidateQueries({ queryKey: ["follower_list"] }),
-            ]
+            ])
         }
     })
-
-    const toggleExpand = (postId: string) => {
-        setExpandedPosts((prev) => ({
-            ...prev,
-            [postId]: !prev[postId],
-        }));
-    };
 
     const isFollowToggle = isFollowPending ? !userData?.data?.isFollowing : userData?.data?.isFollowing
 
@@ -243,7 +234,10 @@ export default function UserProfile() {
                             </div>
                         ) : (
                             postData?.posts?.map((post: PostData) => (
-                                <Post post={post} />
+                                <Post
+                                    post={post}
+                                    isUserPostPending={isUserPostPending}
+                                />
                             ))
                         )}
                     </div>

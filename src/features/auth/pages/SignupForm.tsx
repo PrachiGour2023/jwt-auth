@@ -61,6 +61,10 @@ const SignupForm = () => {
         mutate(input)
     }
 
+    const handleGoogleRegister = () => {
+        window.location.href = `http://localhost:8080/api/v1/users/google`;
+    }
+
     return (
         <div className="flex min-h-screen bg-gray-50">
             {/* Left Side: Cover Image (Hidden on mobile) */}
@@ -106,7 +110,7 @@ const SignupForm = () => {
                             onBlur={handleValidation}
                             error={error.username}
                         />
-                        
+
                         <InputField
                             name="email"
                             type="email"
@@ -168,6 +172,7 @@ const SignupForm = () => {
                     <div className="space-y-3">
                         <button
                             type="button"
+                            onClick={handleGoogleRegister}
                             className="w-full rounded-lg border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
                         >
                             Continue with Google

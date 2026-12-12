@@ -37,6 +37,7 @@ const CreatePost = () => {
 
     const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
+        if (!content.trim()) return;
 
         const formData = new FormData();
         formData.append("content", content);
@@ -66,7 +67,7 @@ const CreatePost = () => {
                     {/* User Profile Row */}
                     <div className="flex items-center gap-3">
                         <img
-                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTX17MoywpLOvoaXdvS41rAOKhR-Uq7Xd0Rzocjx5cJRg&s=10"
+                            src={profileData?.data?.account?.avatar?.url}
                             alt="User avatar"
                             className="h-12 w-12 rounded-full border border-blue-100 object-cover"
                         />
@@ -75,7 +76,7 @@ const CreatePost = () => {
                                 {profileData?.data?.account?.username}
                             </h3>
                             <span className="inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800">
-                                Public
+                                Post to Anyone
                             </span>
                         </div>
                     </div>
@@ -155,12 +156,6 @@ const CreatePost = () => {
                         PNG, JPG or WEBP (max 5 images)
                     </p>
                     <div className="flex items-center gap-3">
-                        {/* <button
-                            type="button"
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
-                        >
-                            Cancel
-                        </button> */}
                         <button
                             type="submit"
                             onClick={handleSubmit}
@@ -171,7 +166,6 @@ const CreatePost = () => {
                             ) : (
                                 "Post"
                             )}
-
                         </button>
                     </div>
                 </div>

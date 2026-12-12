@@ -37,5 +37,17 @@ export const userServices = {
     getFollowingList: async (username: string) => {
         const response = await apiInstance.get(`/social-media/follow/list/following/${username}`)
         return response?.data?.data;
+    },
+    getActivity: async () => {
+        const response = await apiInstance.get('/social-media/activities');
+        return response?.data;
+    },
+    deleteActivity: async (id: string) => {
+        const response = await apiInstance.delete(`/social-media/activities/${id}`)
+        return response;
+    },
+    clearAllActivity: async () => {
+        const response = await apiInstance.delete('/social-media/activities/clear-all-activities');
+        return response;
     }
 }

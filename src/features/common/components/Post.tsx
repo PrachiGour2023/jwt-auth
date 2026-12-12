@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router';
 import { timeAgo } from '../../dashboard/components/TimeFormat';
 import { Bookmark, BookmarkCheck, Heart, MessageCircle, Ellipsis, BookmarkX, Trash } from 'lucide-react';
@@ -15,83 +15,90 @@ interface PostProps {
     isAllFeed?: boolean;
     isBookmarked?: boolean;
     deleteTargetId?: string | null;
-    setDeleteTargetId: (val: string | null) => void;
+    setDeleteTargetId?: (val: string | null) => void;
 }
+
+const POST_CACHE_KEYS = ["allPosts", "bookmarks", "posts", "postData", "userPosts"];
 
 function Post({
     post,
     isAllFeed,
     isBookmarked,
     deleteTargetId,
-    setDeleteTargetId
+    setDeleteTargetId,
 }: PostProps) {
 
-    const queryClient = useQueryClient()
+    const queryClient = useQueryClient();
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
-    const [content, setContent] = useState<string>('')
+    const [content, setContent] = useState<string>('');
     const [openCommentId, setOpenCommentId] = useState<Record<string, boolean>>({});
-    const [postId, setPostId] = useState<string | null>(null)
+    const [postId, setPostId] = useState<string | null>(null);
+
+    // Refreshes Feed, Profile, Bookmarks, and Single Post caches at once
+    const syncAllPostPages = () => {
+        return queryClient.invalidateQueries({
+            predicate: (query) =>
+                POST_CACHE_KEYS.includes(query.queryKey[0] as string),
+        });
+    };
 
     const { data: profileData } = useQuery({
         queryFn: () => userServices.userProfile(),
-        queryKey: ["profile"]
-    })
+        queryKey: ["profile"],
+    });
 
-    const { mutate: removeBookmark, isPending: isRemoving } = useMutation({
-        mutationFn: (postId: string) => postServices.togglePostBookmark(postId),
+    const { mutate: toggleBookmark, isPending: isBookmarking } = useMutation({
+        mutationFn: (id: string) => postServices.togglePostBookmark(id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["bookmarks"] });
-            queryClient.invalidateQueries({ queryKey: ["posts"] });
+            syncAllPostPages();
         },
     });
 
     const { mutate: deletePost, isPending: isDeleting } = useMutation({
         mutationFn: (id: string) => postServices.deletePost(id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["allPosts"] });
-        }
-    })
-
-    const { mutate: toggleBookmark } = useMutation({
-        mutationFn: (id: string) => postServices.togglePostBookmark(id),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["allPosts"] })
-        }
-    })
+            setDeleteTargetId(null);
+            syncAllPostPages();
+        },
+    });
 
     const { mutate: toggleLike, isPending } = useMutation({
         mutationFn: (id: string) => postServices.likeunlikePost(id),
         onSettled: () => {
-            return queryClient.invalidateQueries({ queryKey: ["allPosts"] })
-        }
-    })
+            return syncAllPostPages();
+        },
+    });
 
-    const { mutate: addComment } = useMutation({
+    const { mutate: addComment, isPending: isCommenting } = useMutation({
         mutationFn: (id: string) => postServices.addCommentPost(id, content),
-        onSettled: () => {
-            return queryClient.invalidateQueries({ queryKey: ["allPosts"] })
-        }
-    })
+        onSettled: (_data, _err, id) => {
+            return Promise.all([
+                syncAllPostPages(),
+                queryClient.invalidateQueries({ queryKey: ["comments", id] }),
+            ]);
+        },
+    });
 
     const handleOpenComment = (id: string) => {
-        setPostId(id)
-        setOpenCommentId(prev => ({
+        setPostId(id);
+        setOpenCommentId((prev) => ({
             ...prev,
-            [id]: !prev.id
-        }))
-    }
+            [id]: !prev[id],
+        }));
+    };
+
     const { data: postComment } = useQuery({
         queryFn: () => postServices.getPostComment(postId),
         queryKey: ["comments", postId],
-        enabled: !!postId
-    })
+        enabled: !!postId,
+    });
 
     const handleAddCommnent = (id: string) => {
-        if (!content.trim()) return;
+        if (!content.trim() || isCommenting) return;
         addComment(id);
-        setContent("")
-    }
+        setContent("");
+    };
 
     const toggleExpand = (postId: string) => {
         setExpandedPosts((prev) => ({
@@ -110,17 +117,15 @@ function Post({
             key={post._id}
             className="w-full rounded-2xl border border-blue-200 bg-white shadow-sm relative"
         >
-            {
-                post?._id === deleteTargetId &&
+            {post?._id === deleteTargetId && (
                 <ConfirmDialogBox
                     confirmText={'Are you sure you want to delete this post?'}
                     onConfirm={() => deletePost(post?._id)}
-                    onCancel={() => {
-                        setDeleteTargetId(null)
-                    }}
+                    onCancel={() => setDeleteTargetId(null)}
                     isLoading={isDeleting}
                 />
-            }
+            )}
+
             {/* Post Header */}
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-3">
@@ -132,39 +137,42 @@ function Post({
                         alt="user"
                         className="h-10 w-10 rounded-full object-cover"
                     />
-                    <div className='flex flex-col'>
+                    <div className="flex flex-col">
                         <Link to={`/user-profile/${post?.author?.account?.username}`}>
                             <p className="font-semibold text-gray-900">
                                 {post?.author?.account?.username}
                             </p>
                         </Link>
-                        <span className='text-gray-600 text-xs'>{timeAgo(post?.createdAt)}</span>
+                        <span className="text-gray-600 text-xs">{timeAgo(post?.createdAt)}</span>
                     </div>
                 </div>
 
-                {/* Three-Dots Dropdown */}
+                {/* Three-Dots Dropdown & Unsave */}
                 <div className="relative" onClick={(e) => e.stopPropagation()}>
-                    {isAllFeed && <button
-                        type="button"
-                        onClick={() =>
-                            setOpenMenuId((prev) => (prev === post._id ? null : post._id))
-                        }
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 transition hover:bg-blue-50 hover:text-blue-900"
-                    >
-                        <Ellipsis size={20} />
-                    </button>}
-                    {
-                        isBookmarked && <button
+                    {(isAllFeed || post?.author?.owner === profileData?.data?.owner) && !isBookmarked && (
+                        <button
                             type="button"
-                            disabled={isRemoving}
-                            onClick={() => removeBookmark(post._id)}
+                            onClick={() =>
+                                setOpenMenuId((prev) => (prev === post._id ? null : post._id))
+                            }
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 transition hover:bg-blue-50 hover:text-blue-900"
+                        >
+                            <Ellipsis size={20} />
+                        </button>
+                    )}
+
+                    {isBookmarked && (
+                        <button
+                            type="button"
+                            disabled={isBookmarking}
+                            onClick={() => toggleBookmark(post._id)}
                             title="Remove from bookmarks"
                             className="flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-900 transition hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-50"
                         >
                             <BookmarkX size={15} />
                             <span>Unsave</span>
                         </button>
-                    }
+                    )}
 
                     {openMenuId === post?._id && (
                         <div className="absolute right-0 z-20 mt-1.5 w-44 rounded-xl border border-blue-100 bg-white py-1.5 shadow-lg">
@@ -176,20 +184,17 @@ function Post({
                                 }}
                                 className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-900"
                             >
-                                {
-                                    post?.isBookmarked ? (
-                                        <>
-                                            <BookmarkCheck size={16} />
-                                            <span>Saved</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Bookmark size={16} />
-                                            <span>Save</span>
-                                        </>
-                                    )
-                                }
-
+                                {post?.isBookmarked ? (
+                                    <>
+                                        <BookmarkCheck size={16} />
+                                        <span>Saved</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Bookmark size={16} />
+                                        <span>Save</span>
+                                    </>
+                                )}
                             </button>
 
                             {post?.author.owner === profileData?.data?.owner && (
@@ -198,7 +203,8 @@ function Post({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setDeleteTargetId(post?._id)
+                                            setOpenMenuId(null);
+                                            setDeleteTargetId(post?._id);
                                         }}
                                         className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
                                     >
@@ -206,14 +212,10 @@ function Post({
                                         <span>Delete</span>
                                     </button>
                                 </>
-                            )
-                            }
+                            )}
                         </div>
                     )}
-
-
                 </div>
-
             </div>
 
             {/* Post Caption */}
@@ -260,9 +262,7 @@ function Post({
                     className="flex items-center gap-1.5 text-sm text-gray-700 transition hover:text-blue-800 cursor-pointer"
                     onClick={() => toggleLike(post?._id)}
                 >
-                    {
-                        isLiked ? <Heart size={20} fill='red' strokeWidth={0} /> : <Heart size={20} />
-                    }
+                    {isLiked ? <Heart size={20} fill="red" strokeWidth={0} /> : <Heart size={20} />}
                     <span>{likesCount}</span>
                 </button>
                 <button
@@ -274,41 +274,49 @@ function Post({
                     <span>{post?.comments}</span>
                 </button>
             </div>
-            {openCommentId[post?._id] && <div className='flex m-3 gap-3'>
-                <img src={profileData?.data?.account?.avatar?.url} className='w-10 h-10 rounded-full' />
-                <div className='flex-1'>
-                    <InputField
-                        name='content'
-                        type='text'
-                        value={content}
-                        placeholder='Add a comment'
-                        handleChange={(e) => setContent(e.target.value)}
-                    />
-                </div>
-                <button onClick={() => handleAddCommnent(post._id)} className='bg-blue-900 text-white px-2 rounded-xl'>comment</button>
-            </div>}
-            {postId === post?._id && postComment?.data?.comments.length > 0 && <div>
-                {
-                    postComment?.data?.comments.map((comment: CommentState) => {
-                        return (
-                            <div className='flex items-start m-3 gap-2'>
-                                <img className='w-10 h-10 rounded-full' src={comment?.author?.account?.avatar?.url} />
-                                <div className='flex flex-col'>
-                                    <span className='text-blue-900 text-sm font-medium'>@{comment?.author?.account?.username}</span>
-                                    <span className='text-xs'>{timeAgo(comment?.createdAt)}</span>
-                                    <span className='mt-2'>{comment?.content}</span>
-                                    <button type='button' className='flex items-center text-xs gap-2 hover:text-red-500'>
-                                        <Heart size={15} />
-                                        {comment?.likes}
-                                    </button>
-                                </div>
-                            </div>
-                        )
-                    })
-                }
-            </div>}
-        </article>
-    )
-}
 
+            {openCommentId[post?._id] && (
+                <div className="flex m-3 gap-3">
+                    <img src={profileData?.data?.account?.avatar?.url} className="w-10 h-10 rounded-full" />
+                    <div className="flex-1">
+                        <InputField
+                            name="content"
+                            type="text"
+                            value={content}
+                            placeholder="Add a comment"
+                            handleChange={(e) => setContent(e.target.value)}
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        disabled={isCommenting}
+                        onClick={() => handleAddCommnent(post._id)}
+                        className="bg-blue-900 text-white px-2 rounded-xl disabled:opacity-50"
+                    >
+                        comment
+                    </button>
+                </div>
+            )}
+
+            {openCommentId[post?._id] && postId === post?._id && postComment?.data?.comments?.length > 0 && (
+                <div>
+                    {postComment.data.comments.map((comment: CommentState) => (
+                        <div key={comment._id} className="flex items-start m-3 gap-2">
+                            <img className="w-10 h-10 rounded-full" src={comment?.author?.account?.avatar?.url} />
+                            <div className="flex flex-col">
+                                <span className="text-blue-900 text-sm font-medium">@{comment?.author?.account?.username}</span>
+                                <span className="text-xs">{timeAgo(comment?.createdAt)}</span>
+                                <span className="mt-2">{comment?.content}</span>
+                                <button type="button" className="flex items-center text-xs gap-2 hover:text-red-500">
+                                    <Heart size={15} />
+                                    {comment?.likes}
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </article>
+    );
+}
 export default Post
