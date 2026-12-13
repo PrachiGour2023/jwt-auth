@@ -1,9 +1,10 @@
 import React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userServices } from '../../../services/userServices';
-import { Heart, MessageCircle, UserPlus, ArrowLeft, Trash } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, ArrowLeft, Trash, BellOff } from "lucide-react";
 import { timeAgo } from '../../dashboard/components/TimeFormat';
 import { Link } from 'react-router';
+import Navbar from '../../common/pages/Navbar';
 
 export function Activity() {
 
@@ -12,9 +13,11 @@ export function Activity() {
         queryKey: ["activity"],
         queryFn: userServices.getActivity
     })
+    console.log(activity);
+
 
     console.log(activity?.data);
-    const { mutate: deleteActivity } = useMutation({
+    const { mutate: deleteActivity, isPending: isDeleting } = useMutation({
         mutationFn: (id: string) => userServices.deleteActivity(id),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['activity'] })
@@ -42,27 +45,34 @@ export function Activity() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 px-4 py-8">
-            <div className="mx-auto max-w-3xl space-y-3">
-                {/* Header */}
-                <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-white px-5 py-4 shadow-sm">
-                    <div className="flex items-center gap-3">
-                        <Link
-                            to="/"
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition hover:bg-blue-50 hover:text-blue-900"
-                        >
-                            <ArrowLeft size={20} />
-                        </Link>
-                        <div>
-                            <h1 className="text-lg font-bold text-gray-900">Activity</h1>
-                            <p className="text-xs text-gray-500">
-                                Recent likes, comments, and follows
-                            </p>
-                        </div>
-                    </div>
-                </div>
+        <div className="min-h-screen bg-gray-50">
+            {/* Header */}
+            <header className="sticky top-0 z-10 flex h-16 items-center justify-between bg-blue-800 px-6 text-white shadow-sm">
+                <Navbar />
+            </header>
+            <div className="mx-auto max-w-3xl space-y-3 my-5">
 
                 {/* Activity List */}
+                {!isPending && activity?.data?.activities?.length === 0 && (
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-blue-200 bg-white px-6 py-14 text-center shadow-sm">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-900">
+                            <BellOff size={26} />
+                        </div>
+                        <h3 className="mt-4 text-base font-bold text-gray-900">
+                            No activity yet
+                        </h3>
+                        <p className="mt-1 max-w-xs text-sm text-gray-500">
+                            Publish a post to reach people and see likes, comments, and follows show up here.
+                        </p>
+                        <Link
+                            to="/create-post"
+                            className="mt-5 rounded-lg bg-blue-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+                        >
+                            Publish Post
+                        </Link>
+                    </div>
+                )}
+
                 {activity?.data?.activities?.map((item: any) => {
                     const badgeConfig = BADGE_CONFIG[item?.type];
                     console.log(badgeConfig);
@@ -154,12 +164,18 @@ export function Activity() {
                                         />
                                     </div>
                                 )}
+                                {
+                                    isDeleting ? (
+                                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-gray-400 border-t-blue-600" />
+                                    ) : (
+                                        <button
+                                            onClick={() => deleteActivity(item?._id)}
+                                            className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition bg-blue-50 hover:text-blue-900">
+                                            <Trash size={15} />
+                                        </button>
+                                    )
+                                }
 
-                                <button
-                                    onClick={() => deleteActivity(item?._id)}
-                                    className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition bg-blue-50 hover:text-blue-900">
-                                    <Trash size={15} />
-                                </button>
 
                                 {/* {!item?.isRead && (
                                     <span
