@@ -13,12 +13,16 @@ export function Activity() {
         queryKey: ["activity"],
         queryFn: userServices.getActivity
     })
-    console.log(activity);
 
-
-    console.log(activity?.data);
     const { mutate: deleteActivity, isPending: isDeleting } = useMutation({
         mutationFn: (id: string) => userServices.deleteActivity(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['activity'] })
+        }
+    })
+
+    const { mutate: clearAllActivity } = useMutation({
+        mutationFn: userServices.clearAllActivity,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['activity'] })
         }
@@ -72,6 +76,11 @@ export function Activity() {
                         </Link>
                     </div>
                 )}
+                {activity?.data?.activities?.length > 1 && <button
+                    onClick={() => clearAllActivity()}
+                    className='flex items-center gap-2 border-1 border-blue-400 px-2 py-1 rounded-lg hover:bg-blue-200 text-sm'>Clear All
+                    <Trash size={14} />
+                </button>}
 
                 {activity?.data?.activities?.map((item: any) => {
                     const badgeConfig = BADGE_CONFIG[item?.type];

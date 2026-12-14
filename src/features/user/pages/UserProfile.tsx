@@ -14,36 +14,39 @@ import { userServices } from "../../../services/userServices";
 import { postServices } from "../../../services/postServices";
 import Post from "../../common/components/Post";
 import type { PostData } from "../../common/components/type";
+import { useProfile } from "../../common/hooks/useProfile";
 
 export default function UserProfile() {
     const [activeTab, setActiveTab] = useState("posts");
     const { username } = useParams();
     const queryClient = useQueryClient();
+    const { profile } = useProfile();
 
-    const { data: profile } = useQuery({
-        queryKey: ['profile'],
-        queryFn: () => userServices.userProfile(),
-    })
+
+    // const { data: profile } = useQuery({
+    //     queryKey: ['profile'],
+    //     queryFn: () => userServices.userProfile(),
+    // })
 
     const { data: userData } = useQuery({
-        queryKey: ['user_profile'],
+        queryKey: ['user_profile', username],
         queryFn: () => userServices.getUserProfile(username)
     })
 
     const { data: followerList } = useQuery({
         queryFn: () => userServices.getFollowerList(username),
-        queryKey: ['follower_list']
+        queryKey: ['follower_list', username]
     })
 
     const { data: followingList } = useQuery({
         queryFn: () => userServices.getFollowingList(username),
-        queryKey: ['following_list']
+        queryKey: ['following_list', username]
     })
 
 
     const { data: postData, isPending: isUserPostPending } = useQuery({
         queryFn: () => postServices.postByUsername(username),
-        queryKey: ['postData']
+        queryKey: ['postData', username]
     })
 
     const { mutate: onFollowToggle, isPending: isFollowPending } = useMutation({

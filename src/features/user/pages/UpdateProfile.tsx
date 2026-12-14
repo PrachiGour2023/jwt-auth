@@ -5,11 +5,13 @@ import { userServices } from '../../../services/userServices'
 import { useNavigate, Link } from 'react-router'
 import type { ProfileResponse, UserProfileState } from '../../dashboard/pages/type'
 import { ArrowLeft } from 'lucide-react';
+import { useProfile } from '../../common/hooks/useProfile'
 
 const UpdateProfile = () => {
 
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const { profile } = useProfile();
 
     const [input, setInput] = useState<UserProfileState>({
         lastName: '',
@@ -23,24 +25,22 @@ const UpdateProfile = () => {
     const [coverImage, setCoverImage] = useState<string | null>(null)
     const [profileImage, setProfileImage] = useState<string | null>(null)
 
-    const profileData = queryClient.getQueryData<ProfileResponse>(['profile'])
-
     useEffect(() => {
-        if (profileData?.data) {
-            const date = new Date(profileData?.data?.dob).toISOString().split("T")[0]
+        if (profile?.data) {
+            const date = new Date(profile?.data?.dob).toISOString().split("T")[0]
             setInput({
-                firstName: profileData?.data?.firstName,
-                lastName: profileData?.data?.lastName,
+                firstName: profile?.data?.firstName,
+                lastName: profile?.data?.lastName,
                 dob: date,
-                bio: profileData?.data?.bio,
-                countryCode: profileData?.data?.countryCode,
-                phoneNumber: profileData?.data?.phoneNumber,
-                location: profileData?.data?.location
+                bio: profile?.data?.bio,
+                countryCode: profile?.data?.countryCode,
+                phoneNumber: profile?.data?.phoneNumber,
+                location: profile?.data?.location
             })
-            setCoverImage(profileData?.data?.coverImage?.url ?? null)
-            setProfileImage(profileData?.data?.account?.avatar?.url ?? null)
+            setCoverImage(profile?.data?.coverImage?.url ?? null)
+            setProfileImage(profile?.data?.account?.avatar?.url ?? null)
         }
-    }, [profileData])
+    }, [profile])
 
     const { mutate: UpdateProfile, isPending, } = useMutation<unknown, Error, UserProfileState>({
         mutationFn: (data) => userServices.updateProfile(data),

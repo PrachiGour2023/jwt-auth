@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { userServices } from '../../../services/userServices';
+import { ProfileCardSkeleton } from '../components/ProfileCardSkeleton';
 
 const UserProfile = () => {
 
-    const { data: profile } = useQuery({
+    const { data: profile, isPending } = useQuery({
         queryKey: ['profile'],
         queryFn: () => userServices.userProfile(),
         staleTime: 1000 * 60 * 1
     })
 
     return (
-        <section className="w-full shrink-0 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm lg:sticky lg:top-20 lg:w-72">
+        isPending ? <ProfileCardSkeleton /> : <section className="w-full shrink-0 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm lg:sticky lg:top-20 lg:w-72">
             {/* Cover Image */}
             <div className="h-24 w-full overflow-hidden sm:h-28">
                 <img
