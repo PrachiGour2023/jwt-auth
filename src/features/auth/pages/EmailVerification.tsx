@@ -1,13 +1,10 @@
-import React, { useEffect } from 'react'
 import { Frame } from '../../../assets'
-import { useAuth } from '../context/AuthContext'
-import { useLocation, useParams } from 'react-router'
+import { useLocation } from 'react-router'
 
 const EmailVerification = () => {
     const location = useLocation()
     const email = location?.state?.email;
 
-    console.log(email)
     return (
         <div className='flex flex-row justify-between'>
             <div className='bg-black w-full'>

@@ -1,22 +1,18 @@
 import { useAuth } from '../../auth/context/AuthContext'
 import { Link, useNavigate } from 'react-router';
-import { userServices } from '../../../services/userServices';
 import Navbar from '../../common/pages/Navbar';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, LogOut } from 'lucide-react';
 import UserProfile from './UserProfile';
-import type { ProfileResponse } from './type';
 import PostFeed from './PostFeed';
+import { useProfile } from '../../common/hooks/useProfile';
 
 const OverviewTab = () => {
 
   const { logout } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: profileData } = useQuery<ProfileResponse>({
-    queryKey: ['profile'],
-    queryFn: userServices.userProfile
-  })
+  const { profile } = useProfile();
 
   const handleLogout = async () => {
     queryClient.clear();
@@ -56,7 +52,7 @@ const OverviewTab = () => {
             className="flex items-center gap-4 rounded-2xl border border-blue-200 bg-white p-3.5 shadow-sm transition hover:bg-blue-50"
           >
             <img
-              src={profileData?.data?.account?.avatar?.url}
+              src={profile?.data?.account?.avatar?.url}
               alt="Create post"
               className="h-10 w-10 rounded-full object-cover"
             />

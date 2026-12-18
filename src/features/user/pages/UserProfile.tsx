@@ -22,12 +22,6 @@ export default function UserProfile() {
     const queryClient = useQueryClient();
     const { profile } = useProfile();
 
-
-    // const { data: profile } = useQuery({
-    //     queryKey: ['profile'],
-    //     queryFn: () => userServices.userProfile(),
-    // })
-
     const { data: userData } = useQuery({
         queryKey: ['user_profile', username],
         queryFn: () => userServices.getUserProfile(username)

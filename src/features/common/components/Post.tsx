@@ -4,11 +4,11 @@ import { timeAgo } from '../../dashboard/components/TimeFormat';
 import { Bookmark, BookmarkCheck, Heart, MessageCircle, Ellipsis, BookmarkX, Trash } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { postServices } from '../../../services/postServices';
-import { userServices } from '../../../services/userServices';
 import InputField from '../../auth/component/InputField';
 import ImageCarousel from '../../../components/ui/ImageCarousel';
 import type { CommentState, PostData } from './type';
 import ConfirmDialogBox from './ConfirmDialogBox';
+import { useProfile } from '../hooks/useProfile';
 
 interface PostProps {
     post: PostData;
@@ -34,6 +34,7 @@ function Post({
     const [content, setContent] = useState<string>('');
     const [openCommentId, setOpenCommentId] = useState<Record<string, boolean>>({});
     const [postId, setPostId] = useState<string | null>(null);
+    const { profile } = useProfile();
 
     // Refreshes Feed, Profile, Bookmarks, and Single Post caches at once
     const syncAllPostPages = () => {
@@ -42,11 +43,6 @@ function Post({
                 POST_CACHE_KEYS.includes(query.queryKey[0] as string),
         });
     };
-
-    const { data: profileData } = useQuery({
-        queryFn: () => userServices.userProfile(),
-        queryKey: ["profile"],
-    });
 
     const { mutate: toggleBookmark, isPending: isBookmarking } = useMutation({
         mutationFn: (id: string) => postServices.togglePostBookmark(id),
@@ -149,7 +145,7 @@ function Post({
 
                 {/* Three-Dots Dropdown & Unsave */}
                 <div className="relative" onClick={(e) => e.stopPropagation()}>
-                    {(isAllFeed || post?.author?.owner === profileData?.data?.owner) && !isBookmarked && (
+                    {(isAllFeed || post?.author?.owner === profile?.data?.owner) && !isBookmarked && (
                         <button
                             type="button"
                             onClick={() =>
@@ -197,7 +193,7 @@ function Post({
                                 )}
                             </button>
 
-                            {post?.author.owner === profileData?.data?.owner && (
+                            {post?.author.owner === profile?.data?.owner && (
                                 <>
                                     <hr className="my-1 border-gray-100" />
                                     <button
@@ -277,7 +273,7 @@ function Post({
 
             {openCommentId[post?._id] && (
                 <div className="flex m-3 gap-3">
-                    <img src={profileData?.data?.account?.avatar?.url} className="w-10 h-10 rounded-full" />
+                    <img src={profile?.data?.account?.avatar?.url} className="w-10 h-10 rounded-full" />
                     <div className="flex-1">
                         <InputField
                             name="content"

@@ -46,5 +46,9 @@ export const postServices = {
             content
         })
         return response;
+    },
+    generatePostWithAI: async (content: any) => {
+        const response = await apiInstance.post(`/social-media/posts/ai-assistant`, content)
+        return response
     }
 }

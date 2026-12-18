@@ -141,13 +141,6 @@ const LoginForm = () => {
             >
               Continue with Google
             </button>
-
-            <button
-              type="button"
-              className="w-full rounded-lg border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50"
-            >
-              Continue with GitHub
-            </button>
           </div>
         </div>
       </div>

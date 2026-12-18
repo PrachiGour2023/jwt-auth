@@ -28,6 +28,7 @@ const PostFeed = () => {
             ) : sortedPost.map((post: PostData) => {
                 return (
                     <Post
+                        key={post._id}
                         post={post}
                         isAllFeed={true}
                         deleteTargetId={deleteTargetId}
